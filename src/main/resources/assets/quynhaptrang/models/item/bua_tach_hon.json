@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "quynhaptrang:item/bua_tach_hon"
+  }
+}

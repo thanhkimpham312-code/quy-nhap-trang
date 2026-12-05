@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "quynhaptrang",
+  "version": "${version}",
+  "name": "Quỷ Nhập Tràng",
+  "description": "Mod kinh dị dân gian Việt Nam: thi thể bị đánh thức khi có mèo đi gần trong đêm.",
+  "authors": [
+    "Community project"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "vn.truyendangian.quynhaptrang.QuyNhapTrangMod"
+    ],
+    "client": [
+      "vn.truyendangian.quynhaptrang.client.QuyNhapTrangClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
