@@ -52,3 +52,22 @@ Workflow `.github/workflows/build.yml` thực hiện kiểm tra tĩnh asset, bui
 - Đã tạo đủ Java/texture/JSON/recipe và script kiểm tra nội bộ.
 - **Chưa thể build Gradle trong môi trường hiện tại**, vì thiếu bản cài Gradle và không truy cập được kho Maven để lấy Minecraft/Fabric. Chưa thử game Minecraft trực tiếp, **không có JAR phát hành**.
 - Cần chạy GitHub Actions trong repo GitHub mới trước khi coi là bản mod hoàn chỉnh.
+
+## v0.3.0 — Linh Miêu và Xác Dân Làng
+
+- Dân làng chết (ngày hay đêm, bất kể nguyên nhân) sẽ để lại xác **Xác Dân Làng**.
+- **Linh Miêu** là mèo đen luôn có luồng tà khí khói đen/tím bao quanh.
+- Linh Miêu tự tìm xác gần đó (trong phạm vi 64 block), chạy tới và phải **nhảy qua xác** mới biến xác thành **Quỷ Nhập Tràng**.
+- Quỷ vẫn chỉ có **4 HP, 0 sát thương**, sợ lửa, thối rữa dần; đánh chết thông thường sẽ nhập vào dân làng gần đó, **Bùa Tách Hồn** mới tiêu diệt hoàn toàn.
+- Trong Creative: xem mục **Spawn Eggs** để lấy Trứng Linh Miêu và Trứng Quỷ Nhập Tràng.
+
+### Kiểm thử nhanh
+
+1. Đảm bảo Minecraft **Java 1.21.11**, Fabric Loader và Fabric API được cài, và copy bản **JAR build đã xác minh** vào thư mục `mods`. Không copy file source ZIP.
+2. Dùng `/give @s quynhaptrang:linh_mieu_spawn_egg` và `/give @s minecraft:villager_spawn_egg`.
+3. Tạo một dân làng, giết nó trong Creative bằng `/kill` (hoặc trong Survival bằng vũ khí): **xác** phải xuất hiện.
+4. Spawn Linh Miêu cách xác vài block và quan sát tà khí, đường đi, cú nhảy qua xác và Quỷ Nhập Tràng xuất hiện.
+5. Test riêng: `/summon quynhaptrang:villager_corpse`, `/summon quynhaptrang:linh_mieu`, `/summon quynhaptrang:quy_nhap_trang`.
+6. Dùng `/give @s quynhaptrang:bua_tach_hon` rồi nhấp chuột phải lên quỷ để tiêu diệt dứt điểm.
+
+**Chú ý:** Build thành công không đồng nghĩa với kiểm thử hành vi trực tiếp trong game. Xác hiển thị theo model dân làng xoay nằm ngang.

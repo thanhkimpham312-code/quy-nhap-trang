@@ -183,7 +183,8 @@ public class QuyNhapTrangEntity extends Zombie {
         }
 
         List<Villager> victims = level.getEntitiesOfClass(Villager.class,
-                getBoundingBox().inflate(POSSESSION_RADIUS), Villager::isAlive);
+                getBoundingBox().inflate(POSSESSION_RADIUS),
+                villager -> villager.isAlive() && !(villager instanceof VillagerCorpseEntity));
         int possessed = 0;
         for (Villager villager : victims) {
             QuyNhapTrangEntity newHost = ModEntities.QUY_NHAP_TRANG.spawn(level,

@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -28,71 +27,59 @@ public final class QuyNhapTrangMod implements ModInitializer {
         ModEntities.register();
         ModItems.register();
 
-        // Cơ chế lấy cảm hứng từ truyện dân gian: mèo đen ở gần thi thể.
-        // Sự kiện là DÂN LÀNG chết trong đêm, không phải mọi mob.
-        ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
-            if (!(entity instanceof Villager villager) || !(entity.level() instanceof ServerLevel level)) {
+        // Every ordinary villager death creates a body, day or night.
+        // Ignore our own corpse subclass to avoid recursively creating more corpses.
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (!(entity instanceof Villager villager)
+                    || entity instanceof VillagerCorpseEntity
+                    || !(entity.level() instanceof ServerLevel level)) {
                 return;
             }
-            long timeOfDay = level.getDayTime() % 24000L;
-            if (timeOfDay < 13000L || timeOfDay > 23000L) {
-                return;
-            }
-            if (level.getEntitiesOfClass(Cat.class, villager.getBoundingBox().inflate(4.0), cat -> cat.isAlive() && cat.getVariant().unwrapKey()
-                    .map(key -> {
-                        String name = key.identifier().getPath();
-                        return name.equals("black") || name.equals("all_black");
-                    }).orElse(false)).isEmpty()) {
-                return;
-            }
-
-            QuyNhapTrangEntity monster = ModEntities.QUY_NHAP_TRANG.spawn(level, villager.blockPosition(), EntitySpawnReason.EVENT);
-            if (monster != null) {
-                monster.setPersistenceRequired();
-                monster.setHealth(monster.getMaxHealth());
-                level.sendParticles(ParticleTypes.SOUL, monster.getX(), monster.getY() + 1.0,
-                        monster.getZ(), 45, 0.7, 0.8, 0.7, 0.08);
-                for (ServerPlayer player : level.players()) {
-                    if (player.distanceToSqr(monster) < 40.0 * 40.0) {
-                        player.sendSystemMessage(Component.translatable("message.quynhaptrang.awakened"));
-                    }
-                }
+            VillagerCorpseEntity corpse = ModEntities.VILLAGER_CORPSE.spawn(
+                    level, villager.blockPosition(), EntitySpawnReason.EVENT);
+            if (corpse != null) {
+                corpse.moveTo(villager.getX(), villager.getY(), villager.getZ(),
+                        villager.getYRot(), 0.0F);
+                corpse.setVillagerData(villager.getVillagerData());
+                corpse.setNoAi(true);
+                corpse.setInvulnerable(true);
+                corpse.setPersistenceRequired();
+                level.sendParticles(ParticleTypes.SMOKE, corpse.getX(),
+                        corpse.getY() + 0.35, corpse.getZ(),
+                        8, 0.35, 0.18, 0.35, 0.02);
             }
         });
 
-        // Bùa Tách Hồn là cách DUY NHẤT xóa quỷ vĩnh viễn. Người chơi phải
-        // cầm bùa rồi nhấp chuột phải trực tiếp lên quỷ (main hand hoặc offhand).
+        // Bùa Tách Hồn remains the only way to permanently banish the ghost.
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (!(entity instanceof QuyNhapTrangEntity monster)
                     || !player.getItemInHand(hand).is(ModItems.BUA_TACH_HON)
-                    || player.isSpectator()) {
-                return InteractionResult.PASS;
-            }
+                    || player.isSpectator()) return InteractionResult.PASS;
             if (world instanceof ServerLevel serverLevel) {
                 monster.banish(serverLevel);
                 if (!player.getAbilities().instabuild) {
                     player.getItemInHand(hand).shrink(1);
                 }
                 if (player instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.sendSystemMessage(Component.translatable("message.quynhaptrang.banished"));
+                    serverPlayer.sendSystemMessage(Component.translatable(
+                            "message.quynhaptrang.banished"));
                 }
             }
             return InteractionResult.SUCCESS;
         });
 
-        // Mang bùa trong hành trang giúp người chơi chống đỡ khi quỷ ở gần.
         ServerTickEvents.END_WORLD_TICK.register(level -> {
             if (level.getGameTime() % 20L != 0L) return;
             for (ServerPlayer player : level.players()) {
                 if (!hasTalisman(player.getInventory())) continue;
                 if (!level.getEntitiesOfClass(QuyNhapTrangEntity.class,
                         player.getBoundingBox().inflate(12.0)).isEmpty()) {
-                    player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 45, 1, true, false));
+                    player.addEffect(new MobEffectInstance(
+                            MobEffects.RESISTANCE, 45, 1, true, false));
                 }
             }
         });
-
-        LOGGER.info("Quy Nhap Trang 0.2.0 initialized");
+        LOGGER.info("Quy Nhap Trang 0.3.0 - Linh Mieu and villager corpses loaded");
     }
 
     private static boolean hasTalisman(Inventory inv) {

@@ -38,7 +38,7 @@ for lang in ("vi_vn", "en_us"):
     assert entries["item.quynhaptrang.bua_tach_hon"]
     assert entries["message.quynhaptrang.banished"]
 
-for item in ("bua_tach_hon", "bua_tran_thi", "quy_nhap_trang_spawn_egg"):
+for item in ("bua_tach_hon", "bua_tran_thi", "quy_nhap_trang_spawn_egg", "linh_mieu_spawn_egg"):
     assert (ASSETS / "items" / f"{item}.json").is_file()
     assert (ASSETS / "models/item" / f"{item}.json").is_file()
 
@@ -59,3 +59,14 @@ assert "getNavigation().moveTo" in entity_code
 assert "UseEntityCallback.EVENT.register" in mod_code
 assert "monster.banish" in mod_code
 print("PASS: Asset validation + source contract checks (NOT a game/build test)")
+
+# Linh Mieu and corpse registration contracts (static checks, not an in-game test).
+m = (ROOT / "src/main/java/vn/truyendangian/quynhaptrang/ModEntities.java").read_text()
+cat = (ROOT / "src/main/java/vn/truyendangian/quynhaptrang/LinhMieuEntity.java").read_text()
+mod = (ROOT / "src/main/java/vn/truyendangian/quynhaptrang/QuyNhapTrangMod.java").read_text()
+client = (ROOT / "src/client/java/vn/truyendangian/quynhaptrang/client/QuyNhapTrangClient.java").read_text()
+assert 'LINH_MIEU' in m and 'VILLAGER_CORPSE' in m
+assert 'ParticleTypes.PORTAL' in cat and 'beginLeap' in cat and 'transformCorpse' in cat
+assert 'ServerLivingEntityEvents.AFTER_DEATH' in mod and 'VillagerCorpseEntity' in mod
+assert 'LinhMieuRenderer::new' in client and 'VillagerCorpseRenderer::new' in client
+print('PASS: Linh Mieu egg + corpse + transformation contracts')

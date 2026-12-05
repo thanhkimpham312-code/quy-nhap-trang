@@ -27,6 +27,9 @@ public final class ModItems {
     public static final Item QUY_SPAWN_EGG = register("quy_nhap_trang_spawn_egg",
             SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntities.QUY_NHAP_TRANG));
 
+    public static final Item LINH_MIEU_SPAWN_EGG = register("linh_mieu_spawn_egg",
+            SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntities.LINH_MIEU));
+
     public static void register() {
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS)
                 .register(entries -> {
@@ -34,7 +37,10 @@ public final class ModItems {
                     entries.accept(BUA_TACH_HON);
                 });
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS)
-                .register(entries -> entries.accept(QUY_SPAWN_EGG));
+                .register(entries -> {
+                    entries.accept(QUY_SPAWN_EGG);
+                    entries.accept(LINH_MIEU_SPAWN_EGG);
+                });
     }
 
     private ModItems() {}
