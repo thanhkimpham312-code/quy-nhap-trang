@@ -4,6 +4,11 @@ import java.util.Comparator;
 import java.util.List;
 
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -17,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class LinhMieuEntity extends Cat {
     private static final double CORPSE_SIGHT_RADIUS = 64.0;
+    private static final EntityDataAccessor<Integer> RELEASE_PROGRESS =
+            SynchedEntityData.defineId(LinhMieuEntity.class, EntityDataSerializers.INT);
     private VillagerCorpseEntity leapTarget;
     private Vec3 leapStart;
     private Vec3 leapDirection;
@@ -26,6 +33,42 @@ public final class LinhMieuEntity extends Cat {
         super(type, level);
         setPersistenceRequired();
         setInvulnerable(true); // The spirit cat can only be banished with Bua Tran Yeu.
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(RELEASE_PROGRESS, 0);
+    }
+
+    public int getReleaseProgress() { return entityData.get(RELEASE_PROGRESS); }
+    public boolean isReleasing() { return getReleaseProgress() > 0; }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("ReleaseProgress", getReleaseProgress());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        int progress = Math.max(0, input.getInt("ReleaseProgress").orElse(0));
+        entityData.set(RELEASE_PROGRESS, progress);
+        if (progress > 0) setNoGravity(true);
+        setInvulnerable(true);
+    }
+
+    /** Bua Tran Yeu releases the spirit to the sky, rather than killing the cat. */
+    public void releaseSoul(ServerLevel server) {
+        if (isReleasing()) return;
+        entityData.set(RELEASE_PROGRESS, 1);
+        setNoGravity(true);
+        setInvulnerable(true);
+        getNavigation().stop();
+        endLeap();
+        server.sendParticles(ParticleTypes.SOUL, getX(), getY() + .5, getZ(),
+                25, .4, .5, .4, .03);
     }
 
     // Vanilla cat sleeping/owner/wandering goals must never interrupt the ritual.
@@ -38,6 +81,21 @@ public final class LinhMieuEntity extends Cat {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel server) || !isAlive()) return;
+
+        if (isReleasing()) {
+            int progress = getReleaseProgress() + 1;
+            entityData.set(RELEASE_PROGRESS, progress);
+            getNavigation().stop();
+            setNoGravity(true);
+            setDeltaMovement(Vec3.ZERO);
+            setPos(getX(), getY() + 0.035, getZ());
+            server.sendParticles(ParticleTypes.END_ROD, getX(), getY() + .35, getZ(),
+                    5, .25, .3, .25, .015);
+            server.sendParticles(ParticleTypes.SOUL, getX(), getY() + .45, getZ(),
+                    3, .2, .3, .2, .05);
+            if (progress >= 55) discard();
+            return;
+        }
 
         // Dark and purple spiritual haze: appears continuously around this cat.
         if (tickCount % 4 == 0) {

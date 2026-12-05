@@ -11,12 +11,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -40,6 +37,8 @@ public class QuyNhapTrangEntity extends Villager {
     private static final EntityDataAccessor<Integer> ROT_STAGE =
             SynchedEntityData.defineId(QuyNhapTrangEntity.class, EntityDataSerializers.INT);
 
+    private static final EntityDataAccessor<Integer> BANISH_PROGRESS =
+            SynchedEntityData.defineId(QuyNhapTrangEntity.class, EntityDataSerializers.INT);
     private int rotAgeTicks;
     private int wanderEndTick;
 
@@ -64,9 +63,12 @@ public class QuyNhapTrangEntity extends Villager {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(ROT_STAGE, 0);
+        builder.define(BANISH_PROGRESS, 0);
     }
 
     public int getRotStage() { return entityData.get(ROT_STAGE); }
+    public int getBanishProgress() { return entityData.get(BANISH_PROGRESS); }
+    public boolean isBanishing() { return getBanishProgress() > 0; }
 
     private void updateRotStage() {
         entityData.set(ROT_STAGE, Math.min(MAX_ROT_STAGE, rotAgeTicks / ROT_INTERVAL_TICKS));
@@ -76,12 +78,16 @@ public class QuyNhapTrangEntity extends Villager {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putInt("RotAgeTicks", rotAgeTicks);
+        output.putInt("BanishProgress", getBanishProgress());
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         rotAgeTicks = Math.max(0, input.getInt("RotAgeTicks").orElse(0));
+        int progress = Math.max(0, input.getInt("BanishProgress").orElse(0));
+        entityData.set(BANISH_PROGRESS, progress);
+        if (progress > 0) { setInvulnerable(true); setNoAi(true); }
         updateRotStage();
         setSilent(true);
         setPersistenceRequired();
@@ -91,6 +97,19 @@ public class QuyNhapTrangEntity extends Villager {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel server) || !isAlive()) return;
+        if (isBanishing()) {
+            int progress = getBanishProgress() + 1;
+            entityData.set(BANISH_PROGRESS, progress);
+            getNavigation().stop();
+            server.sendParticles(ParticleTypes.ASH, getX(), getY() + .65, getZ(),
+                    3 + progress / 8, .35, .55, .35, .02);
+            if (progress % 7 == 0) {
+                server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1, getZ(),
+                        4, .25, .45, .25, .03);
+            }
+            if (progress >= 60) discard();
+            return;
+        }
 
         if (rotAgeTicks < MAX_ROT_STAGE * ROT_INTERVAL_TICKS) {
             ++rotAgeTicks;
@@ -178,9 +197,8 @@ public class QuyNhapTrangEntity extends Villager {
         if (level() instanceof ServerLevel server) {
             if (source.getEntity() instanceof ServerPlayer attacker
                     && !hasSoulTalisman(attacker)) {
-                // Bad Omen II = amplifier 1 (double the level of Bad Omen I).
-                attacker.addEffect(new MobEffectInstance(MobEffects.BAD_OMEN,
-                        20 * 60 * 5, 1));
+                // Bad reputation is villager gossip (higher prices) and golem anger.
+                BadReputationSystem.punish(server, attacker);
             }
 
             // Exactly one nearest *ordinary* living villager, never a corpse or ghost.
@@ -220,10 +238,14 @@ public class QuyNhapTrangEntity extends Villager {
         return false;
     }
 
-    /** Right-click with Bua Tach Hon, without any villager conversion or Bad Omen. */
+    /** Starts a gradual soul-severing effect. No villager possession occurs. */
     public void banish(ServerLevel server) {
-        server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                getX(), getY() + 0.9, getZ(), 45, .6, .8, .6, .05);
-        discard();
+        if (isBanishing()) return;
+        entityData.set(BANISH_PROGRESS, 1);
+        setInvulnerable(true);
+        setNoAi(true);
+        getNavigation().stop();
+        server.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1, getZ(),
+                14, .3, .65, .3, .04);
     }
 }

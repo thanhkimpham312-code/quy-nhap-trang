@@ -1,5 +1,6 @@
 package vn.truyendangian.quynhaptrang.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.VillagerRenderer;
 import net.minecraft.client.renderer.entity.state.VillagerRenderState;
@@ -29,6 +30,7 @@ public final class QuyNhapTrangRenderer extends VillagerRenderer {
         super.extractRenderState(entity, state, partialTick);
         if (state instanceof RottingRenderState rotting && entity instanceof QuyNhapTrangEntity ghost) {
             rotting.rotStage = ghost.getRotStage();
+            rotting.banishProgress = ghost.getBanishProgress();
         }
     }
 
@@ -38,7 +40,17 @@ public final class QuyNhapTrangRenderer extends VillagerRenderer {
         return ROT_TEXTURES[Math.max(0, Math.min(ROT_TEXTURES.length - 1, stage))];
     }
 
+    @Override
+    protected void scale(VillagerRenderState state, PoseStack stack) {
+        super.scale(state, stack);
+        if (state instanceof RottingRenderState rot && rot.banishProgress > 0) {
+            float s = Math.max(.02f, 1.0f - rot.banishProgress / 60.0f);
+            stack.scale(s, s, s);
+        }
+    }
+
     public static final class RottingRenderState extends VillagerRenderState {
+        public int banishProgress;
         public int rotStage;
     }
 }

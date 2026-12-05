@@ -1,33 +1,23 @@
-# Quỷ Nhập Tràng — Fabric 1.21.11 (v0.4.0)
+# Quỷ Nhập Tràng — Fabric Minecraft 1.21.11 v0.5.0
 
-Mod kinh dị dân gian Việt Nam, repository độc lập với Trùng Tang.
+Dự án độc lập với Trùng Tang.
 
-## Gameplay hiện tại
+## Chức năng
 
-- **Dân làng chết** sẽ để lại một **xác dân làng** có ngoại hình dân làng nằm ngang. **Linh Miêu** (mèo đen có tà khí) chạy tới, nhảy qua xác, xác biến thành quỷ.
-- **Quỷ Nhập Tràng** có hình dạng **dân làng**, giữ nghề và kiểu dân làng từ xác khi được Linh Miêu hồi sinh. Có 4 HP (2 tim), **câm lặng hoàn toàn**, không tấn công, gần như đứng yên, chỉ thi thoảng đi rất chậm. Khi gần lửa, quỷ ưu tiên bỏ chạy.
-- Mỗi **5 phút** tăng một giai đoạn thối rữa (4 ngoại hình); không tự chết vì thối rữa.
-- Các sinh vật sống trong bán kính **30 block** quanh quỷ chịu **Hunger I** liên tục.
-- **Giết quỷ bằng vũ khí bình thường:** quỷ cũ **chết thật**, đồng thời chọn chính xác **một dân làng sống gần nhất trong vòng 16 block** để hóa thành quỷ mới. Nếu không có dân làng, không xuất hiện quỷ mới.
-- **Mang tiếng xấu:** Người chơi giết quỷ bằng vũ khí bình thường mà **không có Bùa Tách Hồn trong hành trang** sẽ nhận **Bad Omen II** trong 5 phút. Mang bùa trong hành trang ngăn hiệu ứng này, nhưng vẫn bị chuyển hồn nếu đánh chết quỷ như thường.
-- **Bùa Tách Hồn:** Cầm bùa và nhấp chuột phải **trực tiếp lên quỷ** để tiêu diệt quỷ **vĩnh viễn**, không chuyển sang dân làng và không bị Bad Omen. Bùa tiêu thụ 1 chiếc, trừ Creative.
-- **Bùa Trấn Yêu:** Cầm bùa và nhấp chuột phải lên Linh Miêu để xóa Linh Miêu. Linh Miêu miễn nhiễm sát thương thông thường.
-- **Đã xóa Bùa Trấn Thi** hoàn toàn khỏi registry, resource, công thức và hiệu ứng Resistance cũ.
+- Linh Miêu có ngoại hình mèo đen, tà khí; nhảy qua xác dân làng để gọi Quỷ Nhập Tràng.
+- Quỷ giống dân làng, 4 HP, im lặng, đi chậm/hiếm khi di chuyển, sợ lửa, không đánh ai; gây Hunger I lên sinh vật sống trong bán kính 30 block; có 4 mức thối rữa.
+- Đánh chết quỷ thông thường: vật chủ cũ chết, **đúng tối đa một dân làng gần nhất trong 16 block** biến thành quỷ.
+- Giết quỷ bằng vũ khí khi không mang **Bùa Tách Hồn trong inventory**: **dân làng trong 48 block ghi gossip xấu về người chơi**, khiến giá giao dịch tăng; Iron Golem gần đó lập tức nhắm và tấn công người chơi. **Không dùng Bad Omen**.
+- Dùng Bùa Tách Hồn nhấp chuột phải lên quỷ: quỷ dần **tan rã trong 60 tick (3 giây)**, co nhỏ và có hiệu ứng tro, sau đó biến mất. Không gây lan truyền.
+- Dùng Bùa Trấn Yêu nhấp chuột phải lên Linh Miêu: Linh Miêu **siêu thoát trong 55 tick (2,75 giây)**, linh hồn bay lên, cơ thể co nhỏ và biến mất. Không tính là bị giết.
+- **Hai trứng spawn riêng** có texture pixel-art 16×16 do mod cung cấp (không còn dùng template trứng vanilla).
 
-## Công thức
+## Kiểm tra
 
-**Bùa Tách Hồn**: `" S " / "PBP" / " S "`; S = Soul Sand, P = giấy, B = xương.
+Minecraft Java 1.21.11 + Fabric Loader + Fabric API. JAR tải từ GitHub Actions artifact của commit v0.5.0. Không dùng source ZIP như mod.
 
-**Bùa Trấn Yêu**: `" E " / "PBP" / " E "`; E = Emerald, P = giấy, B = xương.
+Lệnh nhanh: `/give @s quynhaptrang:quy_nhap_trang_spawn_egg`, `/give @s quynhaptrang:linh_mieu_spawn_egg`, `/give @s quynhaptrang:bua_tach_hon`, `/give @s quynhaptrang:bua_tran_yeu`.
 
-## Kiểm thử
+Thử tiếng xấu khi có dân làng và Iron Golem trong vòng 48 block, người chơi không mang bùa. Đóng/mở giao dịch để xem giá cập nhật.
 
-1. Cài Minecraft Java **1.21.11**, Fabric Loader và Fabric API phù hợp; chỉ dùng file JAR trong GitHub Actions Artifacts.
-2. Nhận vật phẩm: `/give @s quynhaptrang:linh_mieu_spawn_egg`, `/give @s quynhaptrang:quy_nhap_trang_spawn_egg`, `/give @s quynhaptrang:bua_tach_hon`, `/give @s quynhaptrang:bua_tran_yeu`.
-3. Spawn dân làng, đánh chết bằng vũ khí, tạo xác; spawn Linh Miêu cạnh xác để theo dõi nghi thức biến thành quỷ.
-4. Thử giết quỷ bằng kiếm khi có đúng **hai** dân làng bên cạnh: phải chuyển **đúng một** người thành quỷ.
-5. Thử giết quỷ khi không có dân làng và không có Bùa Tách Hồn: quỷ chết, người chơi nhận **Bad Omen II**.
-6. Đo hiệu ứng Hunger I trong 30 block; thử Bùa Tách Hồn/Bùa Trấn Yêu bằng nhấp chuột phải.
-7. Thử âm thanh, tần suất đi lại, ngoại hình villager và thối rữa theo thời gian.
-
-**Kiểm tra GitHub Actions mới chỉ xác nhận build và tài nguyên; không thay thế kiểm thử chơi Minecraft trực tiếp.**
+**Build thành công không đồng nghĩa đã kiểm tra hành vi trực tiếp trong Minecraft.**

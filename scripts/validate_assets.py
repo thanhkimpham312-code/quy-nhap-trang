@@ -33,6 +33,8 @@ for index, name in enumerate(("quy_nhap_trang.png", "quy_nhap_trang_rot1.png",
     print("OK: rotting skin", index, name, dims)
 assert png_dimensions(ASSETS / "textures/item/bua_tach_hon.png") == (16, 16)
 assert png_dimensions(ASSETS / "textures/item/bua_tran_yeu.png") == (16, 16)
+assert png_dimensions(ASSETS / "textures/item/quy_nhap_trang_spawn_egg.png") == (16, 16)
+assert png_dimensions(ASSETS / "textures/item/linh_mieu_spawn_egg.png") == (16, 16)
 
 for lang in ("vi_vn", "en_us"):
     entries = check_json(ASSETS / "lang" / f"{lang}.json")
@@ -57,10 +59,13 @@ assert "POSSESSION_RADIUS = 16.0" in entity_code
 assert "HUNGER_RADIUS = 30.0" in entity_code
 assert "rotAgeTicks" in entity_code and "getRotStage" in entity_code
 assert "getNavigation().moveTo" in entity_code
-assert "MobEffects.BAD_OMEN" in entity_code
+assert "BadReputationSystem.punish" in entity_code
+assert "MobEffects.BAD_OMEN" not in entity_code
+assert "BANISH_PROGRESS" in entity_code and "getBanishProgress" in entity_code
+assert "RELEASE_PROGRESS" in (ROOT / "src/main/java/vn/truyendangian/quynhaptrang/LinhMieuEntity.java").read_text()
 assert "victim != null" in entity_code
 assert "UseEntityCallback.EVENT.register" in mod_code
-assert "((QuyNhapTrangEntity) entity).banish(server)" in mod_code
+assert "possessed.banish(server)" in mod_code and "spiritCat.releaseSoul(server)" in mod_code
 print("PASS: Asset validation + source contract checks (NOT a game/build test)")
 
 # Linh Mieu and corpse registration contracts (static checks, not an in-game test).

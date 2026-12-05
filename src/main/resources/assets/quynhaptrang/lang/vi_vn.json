@@ -3,10 +3,10 @@
   "item.quynhaptrang.quy_nhap_trang_spawn_egg": "Trứng Quỷ Nhập Tràng",
   "message.quynhaptrang.awakened": "§4QUỶ NHẬP TRÀNG! §7Linh Miêu đã nhảy qua xác dân làng.",
   "item.quynhaptrang.bua_tach_hon": "Bùa Tách Hồn",
-  "message.quynhaptrang.banished": "§dLinh hồn đã được tách ra. Quỷ Nhập Tràng bị tiêu diệt hoàn toàn!",
+  "message.quynhaptrang.banished": "§7Quỷ Nhập Tràng đang tan rã và biến mất...",
   "entity.quynhaptrang.linh_mieu": "Linh Miêu",
   "entity.quynhaptrang.villager_corpse": "Xác Dân Làng",
   "item.quynhaptrang.linh_mieu_spawn_egg": "Trứng Linh Miêu",
   "item.quynhaptrang.bua_tran_yeu": "Bùa Trấn Yêu",
-  "message.quynhaptrang.cat_banished": "§dLinh Miêu đã bị trấn yêu!"
+  "message.quynhaptrang.cat_banished": "§bLinh Miêu đang được siêu thoát..."
 }

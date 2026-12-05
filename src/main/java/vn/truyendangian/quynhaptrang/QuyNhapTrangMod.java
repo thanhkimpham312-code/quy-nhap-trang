@@ -55,12 +55,15 @@ public final class QuyNhapTrangMod implements ModInitializer {
             if (!ghost && !cat) return InteractionResult.PASS;
 
             if (world instanceof ServerLevel server) {
-                if (ghost) ((QuyNhapTrangEntity) entity).banish(server);
+                if (ghost) {
+                    QuyNhapTrangEntity possessed = (QuyNhapTrangEntity) entity;
+                    if (possessed.isBanishing()) return InteractionResult.SUCCESS;
+                    possessed.banish(server);
+                }
                 if (cat) {
-                    server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                            entity.getX(), entity.getY() + .4, entity.getZ(),
-                            28, .35, .3, .35, .05);
-                    entity.discard();
+                    LinhMieuEntity spiritCat = (LinhMieuEntity) entity;
+                    if (spiritCat.isReleasing()) return InteractionResult.SUCCESS;
+                    spiritCat.releaseSoul(server);
                 }
                 if (!player.getAbilities().instabuild) player.getItemInHand(hand).shrink(1);
                 if (player instanceof ServerPlayer serverPlayer) {
@@ -72,6 +75,6 @@ public final class QuyNhapTrangMod implements ModInitializer {
             return InteractionResult.SUCCESS;
         });
 
-        LOGGER.info("Quy Nhap Trang v0.4.0 initialized");
+        LOGGER.info("Quy Nhap Trang v0.5.0 initialized");
     }
 }
