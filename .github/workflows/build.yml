@@ -1,0 +1,100 @@
+name: Build Quỷ Nhập Tràng
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and verify JAR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Validate mod assets
+        run: python3 scripts/validate_assets.py
+
+      - name: Set up Gradle 9.2.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+
+      - name: Build Fabric mod
+        run: gradle --no-daemon clean build
+
+      - name: Inspect JAR and generate SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find build/libs -maxdepth 1 -type f -name '*.jar' \
+            ! -name '*-sources.jar' ! -name '*-dev.jar' \
+            -exec cp {} dist/ \;
+          test "$(find dist -maxdepth 1 -type f -name '*.jar' | wc -l)" -eq 1
+          for f in dist/*.jar; do
+            file "$f" | grep -Eqi 'zip|archive'
+            unzip -t "$f" >/dev/null
+            jar tf "$f" | grep -qx 'fabric.mod.json'
+            jar tf "$f" | grep -qx 'assets/quynhaptrang/items/bua_tach_hon.json'
+            for name in quy_nhap_trang.png quy_nhap_trang_rot1.png quy_nhap_trang_rot2.png quy_nhap_trang_rot3.png; do
+              jar tf "$f" | grep -qx "assets/quynhaptrang/textures/entity/$name"
+            done
+          done
+          cd dist
+          sha256sum ./*.jar > SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Install and update ClamAV
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clamav clamav-freshclam
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+
+      - name: Scan release files with ClamAV
+        run: clamscan --recursive --infected dist/
+
+      - name: Upload verified build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quy-nhap-trang-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: quy-nhap-trang-${{ github.sha }}
+          path: dist/
+
+      - name: Verify SHA-256 again
+        run: cd dist && sha256sum -c SHA256SUMS
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
