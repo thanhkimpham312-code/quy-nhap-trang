@@ -118,7 +118,7 @@ public class QuyNhapTrangEntity extends Zombie {
                     && distanceToSqr(target) < 64.0 && onGround()) {
                 Vec3 delta = target.position().subtract(position()).normalize();
                 setDeltaMovement(getDeltaMovement().add(delta.x * 0.65, 0.4, delta.z * 0.65));
-                hasImpulse = true;
+                needsSync = true;
             }
         }
     }
