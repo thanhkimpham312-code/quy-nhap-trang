@@ -3,7 +3,7 @@ package vn.truyendangian.quynhaptrang;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.gossip.GossipType;
-import net.minecraft.world.entity.animal.iron_golem.IronGolem;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.npc.villager.Villager;
 
 /** Apply actual gossip-based trade penalties and Iron Golem hostility, not Bad Omen. */
