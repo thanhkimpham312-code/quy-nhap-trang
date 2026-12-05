@@ -60,7 +60,7 @@ assert "getNavigation().moveTo" in entity_code
 assert "MobEffects.BAD_OMEN" in entity_code
 assert "victim != null" in entity_code
 assert "UseEntityCallback.EVENT.register" in mod_code
-assert "monster.banish" in mod_code
+assert "((QuyNhapTrangEntity) entity).banish(server)" in mod_code
 print("PASS: Asset validation + source contract checks (NOT a game/build test)")
 
 # Linh Mieu and corpse registration contracts (static checks, not an in-game test).
