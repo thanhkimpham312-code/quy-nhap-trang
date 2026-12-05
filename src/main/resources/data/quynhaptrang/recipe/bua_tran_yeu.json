@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "PBP",
+    " E "
+  ],
+  "key": {
+    "E": "minecraft:emerald",
+    "P": "minecraft:paper",
+    "B": "minecraft:bone"
+  },
+  "result": {
+    "id": "quynhaptrang:bua_tran_yeu",
+    "count": 1
+  }
+}

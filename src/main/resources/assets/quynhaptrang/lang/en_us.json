@@ -1,11 +1,12 @@
 {
   "entity.quynhaptrang.quy_nhap_trang": "Possessed Corpse",
-  "item.quynhaptrang.bua_tran_thi": "Warding Talisman",
   "item.quynhaptrang.quy_nhap_trang_spawn_egg": "Possessed Corpse Spawn Egg",
   "message.quynhaptrang.awakened": "The spirit cat leapt over a corpse. The ghost has risen!",
   "item.quynhaptrang.bua_tach_hon": "Soul-Severing Talisman",
   "message.quynhaptrang.banished": "§dThe spirit has been severed. The possessed corpse is banished!",
   "entity.quynhaptrang.linh_mieu": "Spirit Cat",
   "entity.quynhaptrang.villager_corpse": "Villager Corpse",
-  "item.quynhaptrang.linh_mieu_spawn_egg": "Spirit Cat Spawn Egg"
+  "item.quynhaptrang.linh_mieu_spawn_egg": "Spirit Cat Spawn Egg",
+  "item.quynhaptrang.bua_tran_yeu": "Spirit-Banishing Talisman",
+  "message.quynhaptrang.cat_banished": "§dThe spirit cat has been banished!"
 }

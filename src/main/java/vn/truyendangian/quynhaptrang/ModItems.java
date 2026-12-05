@@ -18,23 +18,21 @@ public final class ModItems {
         return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(props.setId(key)));
     }
 
-    public static final Item BUA_TRAN_THI = register("bua_tran_thi", Item::new,
-            new Item.Properties().stacksTo(1));
-
     public static final Item BUA_TACH_HON = register("bua_tach_hon", Item::new,
+            new Item.Properties().stacksTo(16));
+    public static final Item BUA_TRAN_YEU = register("bua_tran_yeu", Item::new,
             new Item.Properties().stacksTo(16));
 
     public static final Item QUY_SPAWN_EGG = register("quy_nhap_trang_spawn_egg",
             SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntities.QUY_NHAP_TRANG));
-
     public static final Item LINH_MIEU_SPAWN_EGG = register("linh_mieu_spawn_egg",
             SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntities.LINH_MIEU));
 
     public static void register() {
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS)
                 .register(entries -> {
-                    entries.accept(BUA_TRAN_THI);
                     entries.accept(BUA_TACH_HON);
+                    entries.accept(BUA_TRAN_YEU);
                 });
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS)
                 .register(entries -> {

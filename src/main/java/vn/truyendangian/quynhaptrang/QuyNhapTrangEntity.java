@@ -1,5 +1,6 @@
 package vn.truyendangian.quynhaptrang;
 
+import java.util.Comparator;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
@@ -8,12 +9,14 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -23,23 +26,38 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Quỷ Nhập Tràng: 4 HP, hoàn toàn không gây sát thương.
- * Giết thông thường làm linh hồn lan sang dân làng gần đó; không có vật chủ thì hồi sinh.
- * Chỉ Bùa Tách Hồn mới xóa thực thể vĩnh viễn mà không lan truyền.
+ * Ghost with villager model and villager data. Four health, silent, passive,
+ * normally slow and stationary, flees fires, has a 30-block Hunger I aura.
+ * Killing it normally kills this host and transfers to at most ONE villager.
+ * A Soul-Severing Talisman deletes it without a transfer.
  */
-public class QuyNhapTrangEntity extends Zombie {
+public class QuyNhapTrangEntity extends Villager {
     public static final int MAX_ROT_STAGE = 3;
-    public static final int ROT_INTERVAL_TICKS = 6000; // 5 phút mỗi giai đoạn
+    public static final int ROT_INTERVAL_TICKS = 6000;
     private static final double POSSESSION_RADIUS = 16.0;
+    private static final double HUNGER_RADIUS = 30.0;
     private static final int FIRE_SCAN_RADIUS = 7;
     private static final EntityDataAccessor<Integer> ROT_STAGE =
             SynchedEntityData.defineId(QuyNhapTrangEntity.class, EntityDataSerializers.INT);
 
     private int rotAgeTicks;
+    private int wanderEndTick;
 
-    public QuyNhapTrangEntity(EntityType<? extends Zombie> type, Level level) {
+    public QuyNhapTrangEntity(EntityType<? extends Villager> type, Level level) {
         super(type, level);
-        this.setPersistenceRequired();
+        setPersistenceRequired();
+        setSilent(true); // No ambient, hurt, death, or zombie sound effects.
+    }
+
+    @Override
+    protected void registerGoals() {
+        // No attacks, pursuits, sleep goals or ordinary villager wandering.
+        // Rare wandering and fire escape are handled in tick().
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel server) {
+        // Suppress villager's schedule/brain (including sleeping and working).
     }
 
     @Override
@@ -48,15 +66,10 @@ public class QuyNhapTrangEntity extends Zombie {
         builder.define(ROT_STAGE, 0);
     }
 
-    public int getRotStage() {
-        return entityData.get(ROT_STAGE);
-    }
+    public int getRotStage() { return entityData.get(ROT_STAGE); }
 
     private void updateRotStage() {
-        int stage = Math.min(MAX_ROT_STAGE, rotAgeTicks / ROT_INTERVAL_TICKS);
-        if (getRotStage() != stage) {
-            entityData.set(ROT_STAGE, stage);
-        }
+        entityData.set(ROT_STAGE, Math.min(MAX_ROT_STAGE, rotAgeTicks / ROT_INTERVAL_TICKS));
     }
 
     @Override
@@ -70,60 +83,57 @@ public class QuyNhapTrangEntity extends Zombie {
         super.readAdditionalSaveData(input);
         rotAgeTicks = Math.max(0, input.getInt("RotAgeTicks").orElse(0));
         updateRotStage();
-    }
-
-    // Không biến thành drowned và không bị mặt trời thiêu cháy.
-    // Zombie không có AI đi ngủ: quỷ hoạt động suốt ngày đêm.
-    @Override
-    protected boolean convertsInWater() {
-        return false;
-    }
-
-    @Override
-    protected boolean isSunSensitive() {
-        return false;
-    }
-
-    // Không có đòn đánh, ngay cả khi AI của zombie đang đuổi mục tiêu.
-    @Override
-    public boolean doHurtTarget(ServerLevel level, Entity target) {
-        return false;
+        setSilent(true);
+        setPersistenceRequired();
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel level) || !isAlive()) return;
+        if (!(level() instanceof ServerLevel server) || !isAlive()) return;
 
-        // Thời gian thối rữa không bao giờ làm quỷ tự chết, và được lưu trong thế giới.
         if (rotAgeTicks < MAX_ROT_STAGE * ROT_INTERVAL_TICKS) {
-            rotAgeTicks++;
+            ++rotAgeTicks;
             if (rotAgeTicks % ROT_INTERVAL_TICKS == 0) updateRotStage();
         }
-
-        if (tickCount % 22 == 0) {
-            level.sendParticles(getRotStage() >= 2 ? ParticleTypes.ASH : ParticleTypes.SMOKE,
-                    getX(), getY() + 0.9, getZ(), 3 + getRotStage(), 0.24, 0.6, 0.24, 0.015);
+        if (tickCount % 30 == 0) {
+            server.sendParticles(getRotStage() >= 2 ? ParticleTypes.ASH : ParticleTypes.SMOKE,
+                    getX(), getY() + 1.1, getZ(), 2 + getRotStage(),
+                    0.25, 0.6, 0.25, 0.01);
         }
 
-        // Ưu tiên bỏ chạy khỏi lửa/lava hơn việc đuổi người chơi.
-        if (tickCount % 5 == 0 && fleeFromFire(level)) {
+        // Hunger I (amplifier 0) for living creatures around the ghost.
+        if (tickCount % 20 == 0) {
+            List<LivingEntity> surrounding = server.getEntitiesOfClass(
+                    LivingEntity.class, getBoundingBox().inflate(HUNGER_RADIUS),
+                    mob -> mob != this && mob.isAlive() && !(mob instanceof VillagerCorpseEntity)
+                            && distanceToSqr(mob) <= HUNGER_RADIUS * HUNGER_RADIUS);
+            for (LivingEntity mob : surrounding) {
+                mob.addEffect(new MobEffectInstance(MobEffects.HUNGER, 55, 0, true, true));
+            }
+        }
+
+        // The only time it moves quickly is to escape nearby fire.
+        if (tickCount % 10 == 0 && fleeFromFire(server)) {
+            wanderEndTick = tickCount + 25;
             return;
         }
 
-        // Giữ cú lao vồ cũ để tạo hiệu ứng hù dọa, nhưng không gây damage.
-        if (tickCount % 90 == 0 && findClosestFire(level) == null) {
-            LivingEntity target = getTarget();
-            if (target != null && target.isAlive() && distanceToSqr(target) > 4.0
-                    && distanceToSqr(target) < 64.0 && onGround()) {
-                Vec3 delta = target.position().subtract(position()).normalize();
-                setDeltaMovement(getDeltaMovement().add(delta.x * 0.65, 0.4, delta.z * 0.65));
-                needsSync = true;
+        if (tickCount >= wanderEndTick && tickCount % 480 == 0) {
+            getNavigation().stop();
+            if (random.nextInt(3) == 0 && findClosestFire(server) == null) {
+                getNavigation().moveTo(
+                        getX() + random.nextInt(9) - 4, getY(),
+                        getZ() + random.nextInt(9) - 4, 0.45);
+                wanderEndTick = tickCount + 85;
+            } else {
+                wanderEndTick = tickCount + 50;
             }
+        } else if (tickCount == wanderEndTick) {
+            getNavigation().stop();
         }
     }
 
-    /** Returns the closest dangerous fire/lava block, or null if none is nearby. */
     private BlockPos findClosestFire(ServerLevel level) {
         BlockPos origin = blockPosition();
         BlockPos nearest = null;
@@ -136,9 +146,7 @@ public class QuyNhapTrangEntity extends Zombie {
                     BlockState state = level.getBlockState(cursor);
                     if (!(state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE)
                             || state.is(Blocks.LAVA) || state.is(Blocks.CAMPFIRE)
-                            || state.is(Blocks.SOUL_CAMPFIRE) || state.is(Blocks.MAGMA_BLOCK))) {
-                        continue;
-                    }
+                            || state.is(Blocks.SOUL_CAMPFIRE) || state.is(Blocks.MAGMA_BLOCK))) continue;
                     double distance = distanceToSqr(cursor.getX() + .5, cursor.getY() + .5,
                             cursor.getZ() + .5);
                     if (distance < nearestDistance) {
@@ -155,63 +163,67 @@ public class QuyNhapTrangEntity extends Zombie {
         BlockPos fire = findClosestFire(level);
         if (fire == null && !isOnFire()) return false;
 
-        // Khi bản thân đang cháy mà không có nguồn lửa gần đó, vẫn bỏ chạy khỏi
-        // mục tiêu hiện tại để không tiếp tục lao vào vùng nguy hiểm.
-        Vec3 away;
-        if (fire != null) {
-            away = position().subtract(Vec3.atCenterOf(fire));
-        } else if (getTarget() != null) {
-            away = position().subtract(getTarget().position());
-        } else {
-            away = new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5);
-        }
+        Vec3 away = fire == null
+                ? new Vec3(random.nextDouble() - .5, 0, random.nextDouble() - .5)
+                : position().subtract(Vec3.atCenterOf(fire));
         away = new Vec3(away.x, 0, away.z);
-        if (away.lengthSqr() < 0.01) {
-            away = new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5);
-        }
-        away = away.normalize().scale(11.0);
-        setTarget(null);
-        getNavigation().moveTo(getX() + away.x, getY(), getZ() + away.z, 1.5);
+        if (away.lengthSqr() < 0.01) away = new Vec3(1, 0, 0);
+        away = away.normalize().scale(11);
+        getNavigation().moveTo(getX() + away.x, getY(), getZ() + away.z, 3.25);
         return true;
     }
 
     @Override
     public void die(DamageSource source) {
-        if (!(level() instanceof ServerLevel level)) {
-            super.die(source);
-            return;
-        }
+        if (level() instanceof ServerLevel server) {
+            if (source.getEntity() instanceof ServerPlayer attacker
+                    && !hasSoulTalisman(attacker)) {
+                // Bad Omen II = amplifier 1 (double the level of Bad Omen I).
+                attacker.addEffect(new MobEffectInstance(MobEffects.BAD_OMEN,
+                        20 * 60 * 5, 1));
+            }
 
-        List<Villager> victims = level.getEntitiesOfClass(Villager.class,
-                getBoundingBox().inflate(POSSESSION_RADIUS),
-                villager -> villager.isAlive() && !(villager instanceof VillagerCorpseEntity));
-        int possessed = 0;
-        for (Villager villager : victims) {
-            QuyNhapTrangEntity newHost = ModEntities.QUY_NHAP_TRANG.spawn(level,
-                    villager.blockPosition(), EntitySpawnReason.EVENT);
-            if (newHost != null) {
-                newHost.setHealth(newHost.getMaxHealth());
-                newHost.setPersistenceRequired();
-                villager.discard(); // Không kích hoạt sự kiện 'dân làng chết cạnh mèo'.
-                possessed++;
-                level.sendParticles(ParticleTypes.SOUL, newHost.getX(), newHost.getY() + 1.0,
-                        newHost.getZ(), 22, 0.45, 0.65, 0.45, 0.05);
+            // Exactly one nearest *ordinary* living villager, never a corpse or ghost.
+            Villager victim = server.getEntitiesOfClass(Villager.class,
+                    getBoundingBox().inflate(POSSESSION_RADIUS),
+                    villager -> villager.isAlive()
+                            && !(villager instanceof QuyNhapTrangEntity)
+                            && !(villager instanceof VillagerCorpseEntity)
+                            && distanceToSqr(villager) <= POSSESSION_RADIUS * POSSESSION_RADIUS)
+                    .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+            if (victim != null) {
+                QuyNhapTrangEntity next = ModEntities.QUY_NHAP_TRANG.spawn(
+                        server, victim.blockPosition(), EntitySpawnReason.EVENT);
+                if (next != null) {
+                    next.setPos(victim.getX(), victim.getY(), victim.getZ());
+                    next.setYRot(victim.getYRot());
+                    next.setVillagerData(victim.getVillagerData());
+                    next.setHealth(next.getMaxHealth());
+                    next.setPersistenceRequired();
+                    victim.discard(); // Exactly one victim; no recursive death event.
+                    server.sendParticles(ParticleTypes.SOUL,
+                            next.getX(), next.getY() + 1, next.getZ(), 24,
+                            .35, .7, .35, .04);
+                }
             }
         }
-        if (possessed > 0) {
-            super.die(source); // Vật chủ cũ chết, linh hồn đã chuyển sang các vật chủ mới.
-        } else {
-            // Không có vật chủ mới: quỷ sống dậy, không thể tiêu diệt bằng sát thương thường.
-            setHealth(getMaxHealth());
-            level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.0,
-                    getZ(), 16, 0.45, 0.6, 0.45, 0.03);
-        }
+        // The old host ALWAYS dies from ordinary weapons, even without villagers.
+        super.die(source);
     }
 
-    /** Chỉ được gọi từ tương tác Bùa Tách Hồn trên server. Không gây lây nhập tràng. */
-    public void banish(ServerLevel level) {
-        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 0.9,
-                getZ(), 45, 0.6, 0.8, 0.6, 0.05);
+    private static boolean hasSoulTalisman(ServerPlayer player) {
+        if (player.getMainHandItem().is(ModItems.BUA_TACH_HON)
+                || player.getOffhandItem().is(ModItems.BUA_TACH_HON)) return true;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).is(ModItems.BUA_TACH_HON)) return true;
+        }
+        return false;
+    }
+
+    /** Right-click with Bua Tach Hon, without any villager conversion or Bad Omen. */
+    public void banish(ServerLevel server) {
+        server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                getX(), getY() + 0.9, getZ(), 45, .6, .8, .6, .05);
         discard();
     }
 }

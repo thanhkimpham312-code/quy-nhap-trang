@@ -25,6 +25,7 @@ public final class LinhMieuEntity extends Cat {
     public LinhMieuEntity(EntityType<? extends Cat> type, Level level) {
         super(type, level);
         setPersistenceRequired();
+        setInvulnerable(true); // The spirit cat can only be banished with Bua Tran Yeu.
     }
 
     // Vanilla cat sleeping/owner/wandering goals must never interrupt the ritual.
@@ -108,6 +109,7 @@ public final class LinhMieuEntity extends Cat {
         if (monster != null) {
             monster.setPos(at.x, at.y, at.z);
             monster.setYRot(corpse.getYRot());
+            monster.setVillagerData(corpse.getVillagerData());
             monster.setHealth(monster.getMaxHealth());
             monster.setPersistenceRequired();
             corpse.discard();

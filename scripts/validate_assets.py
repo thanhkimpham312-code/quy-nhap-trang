@@ -32,13 +32,14 @@ for index, name in enumerate(("quy_nhap_trang.png", "quy_nhap_trang_rot1.png",
     assert dims == (64, 64), (name, dims)
     print("OK: rotting skin", index, name, dims)
 assert png_dimensions(ASSETS / "textures/item/bua_tach_hon.png") == (16, 16)
+assert png_dimensions(ASSETS / "textures/item/bua_tran_yeu.png") == (16, 16)
 
 for lang in ("vi_vn", "en_us"):
     entries = check_json(ASSETS / "lang" / f"{lang}.json")
     assert entries["item.quynhaptrang.bua_tach_hon"]
     assert entries["message.quynhaptrang.banished"]
 
-for item in ("bua_tach_hon", "bua_tran_thi", "quy_nhap_trang_spawn_egg", "linh_mieu_spawn_egg"):
+for item in ("bua_tach_hon", "bua_tran_yeu", "quy_nhap_trang_spawn_egg", "linh_mieu_spawn_egg"):
     assert (ASSETS / "items" / f"{item}.json").is_file()
     assert (ASSETS / "models/item" / f"{item}.json").is_file()
 
@@ -50,12 +51,14 @@ entity_code = (ROOT / "src/main/java/vn/truyendangian/quynhaptrang/QuyNhapTrangE
 attr_code = (ROOT / "src/main/java/vn/truyendangian/quynhaptrang/ModEntities.java").read_text()
 mod_code = (ROOT / "src/main/java/vn/truyendangian/quynhaptrang/QuyNhapTrangMod.java").read_text()
 assert "Attributes.MAX_HEALTH, 4.0" in attr_code
-assert "Attributes.ATTACK_DAMAGE, 0.0" in attr_code
-assert "public boolean doHurtTarget" in entity_code
+assert "Attributes.MOVEMENT_SPEED, 0.08" in attr_code
+assert "setSilent(true)" in entity_code
 assert "POSSESSION_RADIUS = 16.0" in entity_code
-assert "protected boolean isSunSensitive()" in entity_code
+assert "HUNGER_RADIUS = 30.0" in entity_code
 assert "rotAgeTicks" in entity_code and "getRotStage" in entity_code
 assert "getNavigation().moveTo" in entity_code
+assert "MobEffects.BAD_OMEN" in entity_code
+assert "victim != null" in entity_code
 assert "UseEntityCallback.EVENT.register" in mod_code
 assert "monster.banish" in mod_code
 print("PASS: Asset validation + source contract checks (NOT a game/build test)")
@@ -70,3 +73,11 @@ assert 'ParticleTypes.PORTAL' in cat and 'beginLeap' in cat and 'transformCorpse
 assert 'ServerLivingEntityEvents.AFTER_DEATH' in mod and 'VillagerCorpseEntity' in mod
 assert 'LinhMieuRenderer::new' in client and 'VillagerCorpseRenderer::new' in client
 print('PASS: Linh Mieu egg + corpse + transformation contracts')
+
+assert 'QuyNhapTrangEntity' in (ROOT / 'src/main/java/vn/truyendangian/quynhaptrang/QuyNhapTrangMod.java').read_text()
+assert 'extends Villager' in entity_code and 'setSilent(true)' in entity_code
+assert 'BUA_TRAN_THI' not in mod_code
+assert not (ASSETS / "items/bua_tran_thi.json").exists()
+assert not (ROOT / "src/main/resources/data/quynhaptrang/recipe/bua_tran_thi.json").exists()
+assert check_json(DATA / 'bua_tran_yeu.json')['result']['id'] == 'quynhaptrang:bua_tran_yeu'
+print('PASS: v0.4.0 gameplay/assets contracts')

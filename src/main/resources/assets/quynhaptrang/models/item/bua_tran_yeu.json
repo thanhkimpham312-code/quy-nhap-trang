@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "quynhaptrang:item/bua_tran_thi"
+    "layer0": "quynhaptrang:item/bua_tran_yeu"
   }
 }
