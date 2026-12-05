@@ -67,18 +67,27 @@ public final class VillagerCorpseEntity extends Villager {
                         && villager != this
                         && !(villager instanceof VillagerCorpseEntity)
                         && !(villager instanceof QuyNhapTrangEntity));
-        Villager nearest = survivors.stream()
-                .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
-        if (nearest == null) {
+        if (survivors.isEmpty()) {
             burialProgress = Math.max(0, burialProgress - 5);
             return;
         }
 
-        double dist = nearest.distanceToSqr(this);
-        if (dist > PRAYER_DISTANCE_SQUARED) {
-            // Reissue the destination regularly so normal villager work/sleep
-            // navigation does not override walking to the corpse for long.
-            nearest.getNavigation().moveTo(getX(), getY(), getZ(), 1.30);
+        // Up to four mourners gather around the body. The nearest available
+        // survivor reaching the corpse is enough to start the burial timer.
+        int praying = 0;
+        for (Villager helper : survivors.stream()
+                .sorted(Comparator.comparingDouble(this::distanceToSqr))
+                .limit(4).toList()) {
+            double dist = helper.distanceToSqr(this);
+            if (dist > PRAYER_DISTANCE_SQUARED) {
+                // Reassert this destination against vanilla work/sleep walking.
+                helper.getNavigation().moveTo(getX(), getY(), getZ(), 1.30);
+            } else {
+                helper.getNavigation().stop();
+                praying++;
+            }
+        }
+        if (praying == 0) {
             burialProgress = Math.max(0, burialProgress - 1);
             if (tickCount % 20 == 0) {
                 server.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(),
@@ -86,8 +95,6 @@ public final class VillagerCorpseEntity extends Villager {
             }
             return;
         }
-
-        nearest.getNavigation().stop();
         burialProgress += 5;
         if (tickCount % 20 == 0) {
             server.sendParticles(ParticleTypes.HAPPY_VILLAGER,
