@@ -45,7 +45,7 @@ public final class ModEntities {
                         .add(Attributes.ATTACK_DAMAGE, 0.0));
 
         FabricDefaultAttributeRegistry.register(LINH_MIEU,
-                Cat.createCatAttributes()
+                Cat.createAttributes()
                         .add(Attributes.MOVEMENT_SPEED, 0.36));
 
         FabricDefaultAttributeRegistry.register(VILLAGER_CORPSE,

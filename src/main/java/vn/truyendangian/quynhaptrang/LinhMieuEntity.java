@@ -103,11 +103,11 @@ public final class LinhMieuEntity extends Cat {
     private void transformCorpse(ServerLevel server, VillagerCorpseEntity corpse) {
         if (corpse.isRemoved()) return;
         Vec3 at = corpse.position();
-        var originalData = corpse.getVillagerData();
         QuyNhapTrangEntity monster = ModEntities.QUY_NHAP_TRANG.spawn(
                 server, corpse.blockPosition(), EntitySpawnReason.EVENT);
         if (monster != null) {
-            monster.moveTo(at.x, at.y, at.z, corpse.getYRot(), 0);
+            monster.setPos(at.x, at.y, at.z);
+            monster.setYRot(corpse.getYRot());
             monster.setHealth(monster.getMaxHealth());
             monster.setPersistenceRequired();
             corpse.discard();

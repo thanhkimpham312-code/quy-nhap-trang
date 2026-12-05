@@ -38,8 +38,8 @@ public final class QuyNhapTrangMod implements ModInitializer {
             VillagerCorpseEntity corpse = ModEntities.VILLAGER_CORPSE.spawn(
                     level, villager.blockPosition(), EntitySpawnReason.EVENT);
             if (corpse != null) {
-                corpse.moveTo(villager.getX(), villager.getY(), villager.getZ(),
-                        villager.getYRot(), 0.0F);
+                corpse.setPos(villager.getX(), villager.getY(), villager.getZ());
+                corpse.setYRot(villager.getYRot());
                 corpse.setVillagerData(villager.getVillagerData());
                 corpse.setNoAi(true);
                 corpse.setInvulnerable(true);
