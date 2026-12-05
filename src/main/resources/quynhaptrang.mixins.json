@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "vn.truyendangian.quynhaptrang.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "NoMonsterTargetGhostMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

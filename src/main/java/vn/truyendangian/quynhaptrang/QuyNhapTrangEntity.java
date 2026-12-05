@@ -16,6 +16,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -48,6 +50,15 @@ public class QuyNhapTrangEntity extends Villager {
         super(type, level);
         setPersistenceRequired();
         setSilent(true); // No ambient, hurt, death, or zombie sound effects.
+    }
+
+    // Monsters cannot hurt the ghost, even through stray arrows/projectiles.
+    // Monster goal targeting is prevented independently by the Mob mixin.
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (source.getEntity() instanceof Mob attacker
+                && attacker.getType().getCategory() == MobCategory.MONSTER) return false;
+        return super.hurtServer(level, source, amount);
     }
 
     @Override
@@ -93,6 +104,7 @@ public class QuyNhapTrangEntity extends Villager {
         updateRotStage();
         setSilent(true);
         setPersistenceRequired();
+        if (progress >= 55) setInvisible(true);
     }
 
     @Override
@@ -109,6 +121,12 @@ public class QuyNhapTrangEntity extends Villager {
                 server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1, getZ(),
                         4, .25, .45, .25, .03);
             }
+            // Do not scale the model: ash progressively obscures it, then it fades out.
+            if (progress >= 42) {
+                server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.0, getZ(),
+                        14, .42, .78, .42, .035);
+            }
+            if (progress >= 55) setInvisible(true);
             if (progress >= 60) discard();
             return;
         }
@@ -243,6 +261,7 @@ public class QuyNhapTrangEntity extends Villager {
     /** Starts a gradual soul-severing effect. No villager possession occurs. */
     public void banish(ServerLevel server) {
         if (isBanishing()) return;
+        setInvisible(false);
         entityData.set(BANISH_PROGRESS, 1);
         setInvulnerable(true);
         setNoAi(true);

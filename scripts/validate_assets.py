@@ -25,6 +25,8 @@ def check_json(path):
 for path in (ROOT / "src/main/resources").rglob("*.json"):
     check_json(path)
 check_json(ROOT / "src/main/resources/pack.mcmeta")
+mixins = check_json(ROOT / "src/main/resources/quynhaptrang.mixins.json")
+assert "NoMonsterTargetGhostMixin" in mixins["mixins"]
 
 for index, name in enumerate(("quy_nhap_trang.png", "quy_nhap_trang_rot1.png",
                               "quy_nhap_trang_rot2.png", "quy_nhap_trang_rot3.png")):
@@ -86,3 +88,15 @@ assert not (ASSETS / "items/bua_tran_thi.json").exists()
 assert not (ROOT / "src/main/resources/data/quynhaptrang/recipe/bua_tran_thi.json").exists()
 assert check_json(DATA / 'bua_tran_yeu.json')['result']['id'] == 'quynhaptrang:bua_tran_yeu'
 print('PASS: v0.4.0 gameplay/assets contracts')
+
+# Burial race, targeted monster immunity and no model shrinking.
+corpse_code = (ROOT / "src/main/java/vn/truyendangian/quynhaptrang/VillagerCorpseEntity.java").read_text()
+renderer_code = (ROOT / "src/client/java/vn/truyendangian/quynhaptrang/client/QuyNhapTrangRenderer.java").read_text()
+assert "BURIAL_REQUIRED_TICKS" in corpse_code and "getNavigation().moveTo" in corpse_code
+assert "discard()" in corpse_code
+assert "this.layers.clear()" in renderer_code
+assert "stack.scale(" not in renderer_code
+assert "boolean hurtServer" in entity_code
+assert "MobCategory.MONSTER" in entity_code
+assert "setInvisible(true)" in entity_code
+print("PASS: burial, model and monster immunity static contracts")
