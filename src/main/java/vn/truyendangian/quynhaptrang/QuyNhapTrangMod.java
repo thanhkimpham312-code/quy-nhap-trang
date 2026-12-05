@@ -40,7 +40,7 @@ public final class QuyNhapTrangMod implements ModInitializer {
             }
             if (level.getEntitiesOfClass(Cat.class, villager.getBoundingBox().inflate(4.0), cat -> cat.isAlive() && cat.getVariant().unwrapKey()
                     .map(key -> {
-                        String name = key.location().getPath();
+                        String name = key.identifier().getPath();
                         return name.equals("black") || name.equals("all_black");
                     }).orElse(false)).isEmpty()) {
                 return;
@@ -73,7 +73,9 @@ public final class QuyNhapTrangMod implements ModInitializer {
                 if (!player.getAbilities().instabuild) {
                     player.getItemInHand(hand).shrink(1);
                 }
-                player.sendSystemMessage(Component.translatable("message.quynhaptrang.banished"));
+                if (player instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.sendSystemMessage(Component.translatable("message.quynhaptrang.banished"));
+                }
             }
             return InteractionResult.SUCCESS;
         });
